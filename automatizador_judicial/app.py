@@ -42,48 +42,65 @@ def reemplazar_parrafo(paragraph, nuevo_texto):
     else:
         paragraph.add_run(nuevo_texto)
 
+
 def construir_doc(datos, destino):
     doc = Document(TEMPLATE)
-    ps = doc.paragraphs
 
-    # Los índices corresponden a la plantilla Word recibida.
-    reemplazos = {
-        9: f"CUI: {datos['cui']}",
-        10: f"DELITO: {datos['delito']}",
-        11: f"PROCESADO: {datos['procesado']}",
-        12: f"AUDIENCIA: {datos['audiencia']}",
-    }
-    # Ubicar párrafos por contenido para tolerar pequeños cambios de estructura.
-    for p in ps:
-        t = p.text.strip()
-        if t.startswith("CUI:"):
-            reemplazar_parrafo(p, f"CUI: {datos['cui']}")
-        elif t.startswith("DELITO:"):
-            reemplazar_parrafo(p, f"DELITO: {datos['delito']}")
-        elif t.startswith("PROCESADO:"):
-            reemplazar_parrafo(p, f"PROCESADO: {datos['procesado']}")
-        elif t.startswith("AUDIENCIA:"):
-            reemplazar_parrafo(p, f"AUDIENCIA: {datos['audiencia']}")
+    def recorrer_parrafos(parrafos):
+        for p in parrafos:
+            t = p.text.strip()
 
-    for p in ps:
-        t = p.text.strip()
-        if t.startswith("INFORME SECRETARIAL."):
-            reemplazar_parrafo(p, f"INFORME SECRETARIAL. Soledad, {fecha_es(datos['fecha_informe'])}.")
-        elif t.startswith("Señora Juez,"):
-            texto = ("Señora Juez, a su despacho el asunto de la referencia, informándole que dicha "
-                     f"audiencia se encontraba prevista para el día {fecha_es(datos['fecha_anterior'])} "
-                     f"a las {datos['hora_anterior']}, {datos['motivo_texto']}")
-            reemplazar_parrafo(p, texto)
-        elif t.upper().startswith("JUZGADO TERCERO PENAL MUNICIPAL CON FUNCIONES MIXTAS"):
-            reemplazar_parrafo(p, "JUZGADO TERCERO PENAL MUNICIPAL CON FUNCIONES MIXTAS SOLEDAD "
-                                  + fecha_providencia(datos['fecha_providencia']))
-        elif t.startswith("FIJAR como fecha"):
-            reemplazar_parrafo(p, f"FIJAR como fecha con el fin de celebrar audiencia {datos['audiencia']} "
-                                  f"el día {fecha_es(datos['nueva_fecha']).upper()} A LAS {datos['nueva_hora']}.")
-        elif t == "ADRIANA MILENA BULA ALVAREZ":
-            reemplazar_parrafo(p, datos['secretaria'].upper())
+            if t.startswith("CUI:"):
+                reemplazar_parrafo(p, f"CUI: {datos['cui']}")
+            elif t.startswith("DELITO:"):
+                reemplazar_parrafo(p, f"DELITO: {datos['delito']}")
+            elif t.startswith("PROCESADO:"):
+                reemplazar_parrafo(p, f"PROCESADO: {datos['procesado']}")
+            elif t.startswith("AUDIENCIA:"):
+                reemplazar_parrafo(p, f"AUDIENCIA: {datos['audiencia']}")
+
+            elif t.startswith("INFORME SECRETARIAL."):
+                reemplazar_parrafo(
+                    p,
+                    f"INFORME SECRETARIAL. Soledad, {fecha_es(datos['fecha_informe'])}."
+                )
+            elif t.startswith("Señora Juez,"):
+                texto = (
+                    "Señora Juez, a su despacho el asunto de la referencia, informándole que dicha "
+                    f"audiencia se encontraba prevista para el día {fecha_es(datos['fecha_anterior'])} "
+                    f"a las {datos['hora_anterior']}, {datos['motivo_texto']}"
+                )
+                reemplazar_parrafo(p, texto)
+            elif t.upper().startswith(
+                "JUZGADO TERCERO PENAL MUNICIPAL CON FUNCIONES MIXTAS"
+            ):
+                reemplazar_parrafo(
+                    p,
+                    "JUZGADO TERCERO PENAL MUNICIPAL CON FUNCIONES MIXTAS SOLEDAD "
+                    + fecha_providencia(datos['fecha_providencia'])
+                )
+            elif t.startswith("FIJAR como fecha"):
+                reemplazar_parrafo(
+                    p,
+                    f"FIJAR como fecha con el fin de celebrar audiencia {datos['audiencia']} "
+                    f"el día {fecha_es(datos['nueva_fecha']).upper()} A LAS {datos['nueva_hora']}."
+                )
+            elif t == "ADRIANA MILENA BULA ALVAREZ":
+                reemplazar_parrafo(p, datos['secretaria'].upper())
+
+    recorrer_parrafos(doc.paragraphs)
+
+    for tabla in doc.tables:
+        for fila in tabla.rows:
+            for celda in fila.cells:
+                recorrer_parrafos(celda.paragraphs)
+                for tabla_interna in celda.tables:
+                    for fila_interna in tabla_interna.rows:
+                        for celda_interna in fila_interna.cells:
+                            recorrer_parrafos(celda_interna.paragraphs)
 
     doc.save(destino)
+
 
 
 def convertir_pdf(docx_path):
