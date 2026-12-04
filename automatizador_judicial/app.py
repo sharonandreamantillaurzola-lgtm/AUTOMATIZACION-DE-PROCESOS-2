@@ -3,6 +3,7 @@ import pandas as pd
 from pathlib import Path
 from datetime import date, datetime
 from docx import Document
+from docx.text.paragraph import Paragraph
 import subprocess, shutil, re, zipfile, io, tempfile
 
 BASE = Path(__file__).parent
@@ -98,6 +99,24 @@ def construir_doc(datos, destino):
                     for fila_interna in tabla_interna.rows:
                         for celda_interna in fila_interna.cells:
                             recorrer_parrafos(celda_interna.paragraphs)
+        # Recorrer los cuadros de texto de Word
+    for elemento in doc.element.body.xpath('.//w:txbxContent//w:p'):
+        p = Paragraph(elemento, doc)
+        t = p.text.strip()
+
+        if t.startswith("CUI:"):
+            reemplazar_parrafo(
+                p,
+                f"CUI: {datos['cui']}"
+            )
+
+        elif t.startswith("DELITO:"):
+            reemplazar_parrafo(
+                p,
+                f"DELITO: {datos['delito']} "
+                f"PROCESADO: {datos['procesado']} "
+                f"AUDIENCIA: {datos['audiencia']}"
+            )
 
     doc.save(destino)
 
